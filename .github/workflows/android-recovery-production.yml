@@ -63,7 +63,7 @@ jobs:
           cat .deployed_sha
           test "$(docker compose ps --status running -q web | wc -l)" -eq 1
           test "$(docker compose ps --status running -q push-worker | wc -l)" -eq 1
-          worker_cmd="$(docker compose exec -T push-worker python -c 'from pathlib import Path; print(Path("/proc/1/cmdline").read_bytes().replace(b"\0", b" ").decode())')"
+          worker_cmd="$(docker compose exec -T push-worker python -c 'from pathlib import Path; print(Path("/proc/1/cmdline").read_bytes().replace(b"\0", b" ").decode())' </dev/null)"
           case "$worker_cmd" in *"manage.py run_push_worker"*) ;; *) exit 1 ;; esac
           docker compose exec -T web python manage.py shell -c '
           from django.conf import settings
