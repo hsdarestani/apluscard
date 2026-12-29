@@ -3,7 +3,7 @@
 | Item | Verified state |
 | --- | --- |
 | Source | `90825a93adcac7d3c72d276fadb74b484979b1b3` on main |
-| Current revision | [Latest recovery commit](https://github.com/hsdarestani/apluscard/commits/recovery/lounge-rewards-android-20261229) · PR pending |
+| Current revision | [Latest recovery commit](https://github.com/hsdarestani/apluscard/commits/recovery/lounge-rewards-android-20261229) · [PR #104](https://github.com/hsdarestani/apluscard/pull/104) |
 | Application | `de.aplussolution.samscard` · existing Play record only |
 | Last known release | [Build 31202457235](https://github.com/hsdarestani/apluscard/actions/runs/31202457235) and [publish 31202855423](https://github.com/hsdarestani/apluscard/actions/runs/31202855423) succeeded. The production trigger specifies 1.0.3 (6). Play maximum pending. |
 | Corrections / CI | Audit started. Shared native artwork, fallback and WebView branding confirmed. No corrected artifact yet. |
