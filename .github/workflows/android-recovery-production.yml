@@ -1,0 +1,90 @@
+name: Lounge Rewards read-only production verification
+on:
+  push:
+    branches: [recovery/lounge-rewards-android-20261229]
+    paths: [.github/workflows/android-recovery-production.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lounge-rewards-readonly-production-check
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 8
+    env:
+      SSH_HOST: ${{ secrets.NEWHOST }}
+      SSH_PRIVATE_KEY: ${{ secrets.HETZNER_SSH_PRIVATE_KEY }}
+      SSH_PORT: "22"
+      SSH_USER: root
+      APP_DIR: /root/apluscard
+      SITE_DOMAIN: app.samsclublounge.de
+    steps:
+      - name: Verify live public Android and iOS presentation
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          curl --fail --silent --show-error --max-time 25 "https://$SITE_DOMAIN/health/" >/dev/null
+          curl --fail --silent --show-error --max-time 25 -A 'Mozilla/5.0 (Linux; Android 16; wv) LoungeRewardsAndroid/1' "https://$SITE_DOMAIN/accounts/login/" -o "$RUNNER_TEMP/android.html"
+          curl --fail --silent --show-error --max-time 25 -A 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15' "https://$SITE_DOMAIN/accounts/login/" -o "$RUNNER_TEMP/ios.html"
+          grep -qF 'Bei Lounge Rewards anmelden' "$RUNNER_TEMP/android.html"
+          ! grep -qF 'Sams Club Lounge' "$RUNNER_TEMP/android.html"
+          grep -qF 'Sams Club Lounge' "$RUNNER_TEMP/ios.html"
+          ! grep -qF 'Lounge Rewards' "$RUNNER_TEMP/ios.html"
+          curl --fail --silent --show-error --max-time 25 "https://$SITE_DOMAIN/static/android/play-icon.png?v=lr-20261229" -o "$RUNNER_TEMP/android.png"
+          file "$RUNNER_TEMP/android.png" | grep -q 'PNG image data'
+          echo 'Live Android and legacy iOS login branding separated; Android artwork and public health OK.'
+      - name: Verify origin identity and connect read-only
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "$SSH_HOST" = "217.160.50.71"
+          test -n "$SSH_PRIVATE_KEY"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/strato_sams
+          chmod 600 ~/.ssh/strato_sams
+          ssh-keygen -y -f ~/.ssh/strato_sams >/dev/null
+          ssh-keyscan -t ed25519 -H -p "$SSH_PORT" "$SSH_HOST" > ~/.ssh/known_hosts
+          test -s ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          opts=(-o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes -i ~/.ssh/strato_sams -p "$SSH_PORT")
+          connected=0
+          for attempt in 1 2 3; do
+            if ssh "${opts[@]}" "$SSH_USER@$SSH_HOST" true; then connected=1; break; fi
+            sleep 5
+          done
+          test "$connected" -eq 1
+          ssh "${opts[@]}" "$SSH_USER@$SSH_HOST" "APP_DIR='$APP_DIR' bash -se" <<'REMOTE'
+          set -Eeuo pipefail
+          cd "$APP_DIR"
+          printf 'Deployed revision: '
+          cat .deployed_sha
+          test "$(docker compose ps --status running -q web | wc -l)" -eq 1
+          test "$(docker compose ps --status running -q push-worker | wc -l)" -eq 1
+          worker_cmd="$(docker compose exec -T push-worker python -c 'from pathlib import Path; print(Path("/proc/1/cmdline").read_bytes().replace(b"\0", b" ").decode())')"
+          case "$worker_cmd" in *"manage.py run_push_worker"*) ;; *) exit 1 ;; esac
+          docker compose exec -T web python manage.py shell -c '
+          from django.conf import settings
+          from django.db import connection
+          from django.db.models import Count
+          from cards.models import PushDevice
+          from cards.push_models import PushDelivery
+          from cards.push_services import _firebase_app, _apns_auth_token
+          assert connection.vendor == "postgresql"
+          with connection.cursor() as cursor:
+              cursor.execute("SELECT 1")
+              assert cursor.fetchone() == (1,)
+          assert settings.PUSH_NOTIFICATIONS_ENABLED
+          assert _firebase_app().credential.get_access_token().access_token
+          assert _apns_auth_token()
+          print("Database connectivity and both push provider credentials OK")
+          print("Active device counts by platform:", list(PushDevice.objects.filter(is_active=True).values("platform").annotate(count=Count("id"))))
+          print("Push queue status counts:", list(PushDelivery.objects.values("status").annotate(count=Count("id")).order_by("status")))
+          ' </dev/null
+          for marker in /root/.sams-push-smoke-customer-tip-v1 /root/.sams-transaction-push-smoke-v1; do
+            if test -f "$marker"; then echo "$(basename "$marker"): previously completed"; else echo "$(basename "$marker"): not recorded"; fi
+          done
+          echo 'Read-only origin checks completed; no real pushes, transactions, container changes or customer data written.'
+          REMOTE
