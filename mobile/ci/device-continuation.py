@@ -89,7 +89,7 @@ def cold_launch():
         while time.monotonic() < deadline and index < 40:
             try:
                 data = adb("exec-out", "screencap", "-p", binary=True)
-                if data.startswith(b"\\x89PNG"):
+                if data.startswith(b"\x89PNG"):
                     (OUT / f"launch-{index:02}.png").write_bytes(data)
                     index += 1
             except (RuntimeError, subprocess.SubprocessError):
