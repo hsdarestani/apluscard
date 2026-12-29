@@ -246,20 +246,47 @@ def launch():
     shell("pm","grant",PKG,"android.permission.POST_NOTIFICATIONS")
     return t
 
+def ratio_tap(x,y):
+    width,height=map(int,re.findall(r"\d+",shell("wm","size"))[-2:])
+    shell("input","tap",round(width*x),round(height*y))
+
+def open_login(t):
+    # Use the same first matching exact label as the verified device-smoke run.
+    n=next((n for n in t.iter() if visible(n) and any(x.casefold()=="anmelden"
+        for x in (n.get("text",""),n.get("content-desc","")))),None)
+    tap(n)
+    t=wait("Passwort|E-Mail-Adresse oder Benutzername|Willkommen zurück","login",65)
+    time.sleep(2)
+    t=ui()
+    assert re.search("Lounge Rewards|LOUNGE REWARDS",labels(t),re.I)
+    assert re.search("Passwort|E-Mail-Adresse oder Benutzername",labels(t),re.I)
+    (EVIDENCE/"preauth-login.png").write_bytes(screenshot())
+    record("original_apk_login_screen",True)
+    return t
+
+def input_fields(t):
+    return [n for n in t.iter() if visible(n) and
+        ("EditText" in n.get("class","") or "AutoCompleteTextView" in n.get("class",""))]
+
 def login(password,t):
-    tap(find(t,r"^Anmelden$"))
-    t=wait("E-Mail-Adresse oder Benutzername|Passwort","login")
-    assert "Lounge Rewards" in labels(t)
-    fields=[n for n in t.iter() if n.get("class")=="android.widget.EditText" and visible(n)]
-    assert len(fields)>=2,"Login inputs missing"
-    tap(fields[0]); shell("input","text",USERNAME)
+    # On a release WebView the accessibility tree can omit HTML inputs. The
+    # fallback uses the actual verified 1080x2400 login capture, not a bypass.
+    fields=input_fields(t)
+    record("login_input_method","accessible" if len(fields)>=2 else "verified-layout-coordinate")
+    if len(fields)>=2: tap(fields[0])
+    else: ratio_tap(.50,.668)
+    shell("input","text",USERNAME)
     hide_keyboard()
-    t=wait("Passwort","username entered")
-    fields=[n for n in t.iter() if n.get("class")=="android.widget.EditText" and visible(n)]
-    tap(fields[1]); shell("input","text",password)
+    t=wait("Passwort|E-Mail-Adresse oder Benutzername","username entered")
+    fields=input_fields(t)
+    if len(fields)>=2: tap(fields[1])
+    else: ratio_tap(.50,.764)
+    shell("input","text",password)
     hide_keyboard()
     t=wait("Bei Lounge Rewards anmelden","password entered")
-    tap(find(t,r"^Bei Lounge Rewards anmelden$"))
+    submit=find(t,r"^Bei Lounge Rewards anmelden$")
+    if submit is not None: tap(submit)
+    else: ratio_tap(.50,.835)
     t=wait("Bitte kurz bestätigen|Bestätigen und fortfahren|Wo möchtest du|Standort auswählen|Verfügbares Guthaben|QR-Code der Mitgliedskarte","authenticated")
     if re.search("Bitte kurz bestätigen|Bestätigen und fortfahren",labels(t),re.I):
         # The signed client performs ordinary required acceptance for the synthetic identity only.
@@ -367,7 +394,7 @@ def main():
     password="Qa"+secrets.token_hex(18)+"7Z"
     print("::add-mask::"+password,flush=True)
     try:
-        t=launch()
+        t=open_login(launch())
         record("provision",remote("provision",password=password))
         t=login(password,t)
         qr_test(t)
