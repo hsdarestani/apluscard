@@ -39,9 +39,17 @@ jobs:
         run: |
           python manage.py check
           python manage.py makemigrations --check --dry-run
+      - name: Check for ImageMath arithmetic exposure (CVE-2026-137940)
+        run: |
+          if git grep -n -E '\b(ImageMath|_imagingmath)\b' -- '*.py'; then
+            echo "Review ImageMath usage before releasing Pillow 13.0.0" >&2
+            exit 1
+          fi
+          echo "No application Python source references ImageMath or _imagingmath."
       - name: Audit Python dependencies
         run: python -m pip_audit -r requirements.txt
       - name: Scan application code for medium and high severity findings
+        if: ${{ success() || failure() }}
         run: |
           # Apple Wallet's PKPass manifest requires SHA-1 hashes by protocol.
           # Exclude only that file from B324; SHA-1 remains a blocking finding everywhere else.
