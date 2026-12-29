@@ -1,0 +1,53 @@
+name: Lounge Rewards signed device check
+on:
+  workflow_dispatch:
+  push:
+    branches: [recovery/lounge-rewards-android-20261229]
+    paths:
+      - .github/workflows/android-recovery-device.yml
+      - mobile/ci/device-smoke.py
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52502788052
+          artifact-ids: 18137212459
+          merge-multiple: true
+          path: release
+      - name: Confirm exact signed candidate
+        run: |
+          cd release
+          sha256sum -c SHA256SUMS
+          echo "9d84d81011f214a8eebb578e94a66b9645a48a73ac60a6a237b025738e70fe9a  universal.apk" | sha256sum -c -
+          test "$(cat revision.txt)" = a682cf050bf69194722fdeff73536279e4fdca0b
+      - name: Start clean Android device and exercise the real app
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          sdkmanager --install "system-images;android-35;google_apis;x86_64" "emulator" >/dev/null
+          echo no | avdmanager create avd --force -n rewards -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+          emulator -avd rewards -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -30 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          python3 mobile/ci/device-smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-7-device-${{ github.run_id }}-${{ github.run_attempt }}
+          path: device-evidence/*.png
+          retention-days: 30
+          if-no-files-found: warn
