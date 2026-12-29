@@ -1,11 +1,11 @@
 {% extends 'cards/base.html' %}
-{% block title %}Konto löschen · {{ business.name }}{% endblock %}
+{% block title %}Konto löschen {% if android_rewards %}· {{ app_name }}{% else %}· {{ business.name }}{% endif %}{% endblock %}
 {% block content %}
 <section class="legal-shell">
   <header class="panel legal-hero">
     <span class="eyebrow">Datenschutzrecht</span>
     <h1>Konto und Daten löschen</h1>
-    <p class="muted">Hier kannst du die Löschung deines {{ business.name }}-Kontos direkt beantragen. Die Bearbeitung wird spätestens innerhalb von {{ completion_days }} Kalendertagen abgeschlossen.</p>
+    <p class="muted">Hier kannst du die Löschung deines {% if android_rewards %}{{ app_name }}-Kontos{% else %}{{ business.name }}-Kontos{% endif %} direkt beantragen. Die Bearbeitung wird spätestens innerhalb von {{ completion_days }} Kalendertagen abgeschlossen.</p>
   </header>
 
   {% if submitted and reference %}

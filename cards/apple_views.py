@@ -18,6 +18,7 @@ from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
+from .branding import android_client
 from .apple_credentials import seal_apple_refresh_token
 from .forms import AppleProfileCompletionForm
 from .models import Business, Wallet
@@ -254,7 +255,8 @@ def complete_customer_profile(request):
 
     business = Business.objects.filter(slug=settings.DEFAULT_BUSINESS_SLUG, is_active=True).first()
     if business is None:
-        messages.error(request, "Die Registrierung ist momentan nicht verfügbar. Bitte wende dich an das SAMS-Team.")
+        team = "Support-Team" if android_client(request.META.get("HTTP_USER_AGENT")) else "SAMS-Team"
+        messages.error(request, f"Die Registrierung ist momentan nicht verfügbar. Bitte wende dich an das {team}.")
         return redirect("login")
 
     if request.method == "POST":

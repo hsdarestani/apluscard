@@ -4,12 +4,12 @@
 {% block content %}
 <section class="receipt-shell">
   <article class="digital-receipt">
-    <div class="receipt-brand"><div><strong>SAMS CLUB LOUNGE</strong><span>bereitgestellt von A+</span></div><span>{% if settings.official_invoice_enabled %}Rechnung{% else %}Digitaler Zahlungsbeleg{% endif %}</span></div>
+    <div class="receipt-brand"><div><strong>{{ app_title|upper }}</strong><span>bereitgestellt von A+</span></div><span>{% if settings.official_invoice_enabled %}Rechnung{% else %}Digitaler Zahlungsbeleg{% endif %}</span></div>
     {% if settings.official_invoice_enabled %}<div class="official-invoice-head"><strong>{{ settings.legal_name|default:entry.business.name }}</strong><span>{{ settings.legal_address|linebreaksbr }}</span>{% if settings.tax_number %}<span>Steuernummer: {{ settings.tax_number }}</span>{% endif %}{% if settings.vat_id %}<span>USt-IdNr.: {{ settings.vat_id }}</span>{% endif %}</div>{% endif %}
     <div class="receipt-number">{{ entry.bill_number }}</div>
     <dl class="receipt-data">
       <div><dt>Mitglied</dt><dd>{{ wallet.display_name }} · {{ wallet.member_number }}</dd></div>
-      <div><dt>Standort</dt><dd>{{ entry.location.name|default:"SAMS Club Lounge" }}</dd></div>
+      <div><dt>Standort</dt><dd>{{ entry.location.name|default:app_title }}</dd></div>
       <div><dt>Datum</dt><dd>{{ entry.created_at|date:"d.m.Y H:i:s" }}</dd></div>
       <div><dt>Art</dt><dd>{{ entry.entry_type|sams_label }}</dd></div>
       <div><dt>Beschreibung</dt><dd>{{ entry.description|default:"A+ Pay Zahlung" }}</dd></div>

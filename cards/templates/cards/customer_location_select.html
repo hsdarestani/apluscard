@@ -1,9 +1,9 @@
 {% extends 'cards/base.html' %}
 {% load experience_tags %}
-{% block title %}Standort wählen · SAMS Club Lounge{% endblock %}
+{% block title %}Standort wählen · {{ app_title }}{% endblock %}
 {% block content %}
 <section class="location-choice-head">
-  <span class="eyebrow">Willkommen bei SAMS</span>
+  <span class="eyebrow">{% if android_rewards %}Willkommen bei {{ app_name }}{% else %}Willkommen bei SAMS{% endif %}</span>
   <h1>Wo möchtest du<br><span class="gradient-text">heute hin?</span></h1>
   <p>Wähle deinen aktuellen Standort. Dein Mitgliedsguthaben und deine Karte gelten weiterhin an allen drei Standorten.</p>
 </section>

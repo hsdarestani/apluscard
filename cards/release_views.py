@@ -12,8 +12,9 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.decorators.http import require_GET
+from django.views.decorators.vary import vary_on_headers
 
-from .branding import BRAND_ASSET_VERSION, load_brand_icon
+from .branding import ANDROID_ART, ANDROID_NAME, BRAND_ASSET_VERSION, android_client, load_brand_icon
 from .models import Wallet
 from .wallet_pass import build_pkpass
 
@@ -92,13 +93,17 @@ def app_icon(request, size):
 
 
 @require_GET
+@vary_on_headers("User-Agent")
 def manifest(request):
+    android = android_client(request.META.get("HTTP_USER_AGENT"))
+    name = ANDROID_NAME if android else settings.APP_NAME
+    icon = {"src": ANDROID_ART, "sizes": "512x512", "type": "image/png"}
     return _json_response(
         {
             "id": "/",
-            "name": settings.APP_NAME,
-            "short_name": settings.APP_SHORT_NAME,
-            "description": "Digitale Sams Club Lounge Mitgliedskarte mit QR-Code, Guthaben, Transaktionen, Standorten und Push-Mitteilungen.",
+            "name": name,
+            "short_name": ANDROID_NAME if android else settings.APP_SHORT_NAME,
+            "description": f"Digitale {ANDROID_NAME if android else 'Sams Club Lounge'} Mitgliedskarte mit QR-Code, Guthaben, Transaktionen, Standorten und Push-Mitteilungen.",
             "lang": "de-DE",
             "dir": "ltr",
             "start_url": "/",
@@ -110,7 +115,7 @@ def manifest(request):
             "theme_color": "#09050f",
             "categories": ["lifestyle", "utilities"],
             "prefer_related_applications": False,
-            "icons": [
+            "icons": [{**icon, "purpose": "any maskable"}] if android else [
                 {
                     "src": f"/app-icon-192.png?v={BRAND_ASSET_VERSION}",
                     "sizes": "192x192",
@@ -129,7 +134,7 @@ def manifest(request):
                     "name": "Mitgliedskarte",
                     "short_name": "Karte",
                     "url": "/customer/",
-                    "icons": [
+                    "icons": [icon] if android else [
                         {
                             "src": f"/app-icon-192.png?v={BRAND_ASSET_VERSION}",
                             "sizes": "192x192",
@@ -141,7 +146,7 @@ def manifest(request):
                     "name": "Mitteilungen",
                     "short_name": "Mitteilungen",
                     "url": "/mitteilungen/",
-                    "icons": [
+                    "icons": [icon] if android else [
                         {
                             "src": f"/app-icon-192.png?v={BRAND_ASSET_VERSION}",
                             "sizes": "192x192",

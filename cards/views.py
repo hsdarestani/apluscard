@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from .branding import android_client
 from .emailing import send_verification_email
 from .forms import BusinessSettingsForm, CustomerRegistrationForm, LocationForm, ManagerChargeForm, ManagerMoneyActionForm, MoneyActionForm, OfferForm, PaymentConfirmForm, WalletCreateForm
 from .models import AppNotification, Business, LedgerEntry, Location, MemberProfile, Membership, Offer, PaymentRequest, ReviewStatus, Wallet
@@ -100,7 +101,8 @@ def resend_verification(request):
     elif _send_verification_email(request, request.user):
         messages.success(request, "Ein neuer Bestätigungslink wurde an deine E-Mail-Adresse versendet.")
     else:
-        messages.error(request, "Die E-Mail konnte nicht versendet werden. Bitte das SAMS-Team kontaktieren.")
+        team = "Support-Team" if android_client(request.META.get("HTTP_USER_AGENT")) else "SAMS-Team"
+        messages.error(request, f"Die E-Mail konnte nicht versendet werden. Bitte das {team} kontaktieren.")
     return redirect("customer_dashboard")
 
 

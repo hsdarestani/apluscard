@@ -120,6 +120,8 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Public artwork only. Keep the existing iOS/signed wallet assets separate.
+STATICFILES_DIRS = [("android", BASE_DIR / "mobile" / "assets-android")]
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 STORAGES = {

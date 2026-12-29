@@ -1,11 +1,11 @@
-# انتشار SAMS Card در Android / Google Play
+# انتشار Lounge Rewards در Android / Google Play
 
 ## هویت ثابت
 
-- App Name: `SAMS Card`
+- App Name: `Lounge Rewards`
 - Publisher: `A+ Solution GmbH`
 - Package Name: `de.aplussolution.samscard`
-- Backend: `https://cards.smarbiz.sbs`
+- Backend: `https://app.samsclublounge.de`
 - Support: `app@aplus-solution.de`
 - Target SDK: Android 16 / API 36
 
@@ -37,96 +37,13 @@ ANDROID_KEY_PASSWORD
 de.aplussolution.samscard
 ```
 
-## ساخت Upload Key روی Windows
+## ساخت و بررسی نسخهٔ بازیابی
 
-در PowerShell:
+در محیط آزمایشی پاک از مسیر `mobile` پس از نصب وابستگی‌های فعلی، پروژهٔ اندروید را با `npx cap add android` و `npx cap sync android` بسازید. دستور `npm run assets:android` را می‌توان چندبار اجرا کرد. آیکون فروشگاه و وب‌ویو از طریق `node ci/android-brand.cjs --store` ساخته می‌شود. فایل مبنا `assets-android/ticket.svg` است. به پوشهٔ مشترک آیکون‌های iOS دست نزنید.
 
-```powershell
-$Keytool = "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe"
-& $Keytool -genkeypair -v `
-  -keystore "$env:USERPROFILE\Downloads\sams-card-upload.jks" `
-  -alias "sams-card-upload" `
-  -keyalg RSA `
-  -keysize 4096 `
-  -validity 10000
-```
+خروجی گردش کار شامل AAB امضاشده، APK آزمایشی استخراج‌شده از همان بسته، مشخصات گواهی و فایل‌های بررسی صحت است. APK را فقط روی دستگاه آزمایشی پاک نصب کنید. کلید امضای گوگل ممکن است با کلید آپلود متفاوت باشد. برای آزمایش نیازی به حذف برنامه از گوشی مشتری نیست.
 
-Alias پیشنهادی:
-
-```text
-sams-card-upload
-```
-
-Keystore و هر دو Password باید حداقل در دو محل رمزگذاری‌شده و جدا نگهداری شوند. فایل Keystore هرگز داخل Git قرار نمی‌گیرد.
-
-## تبدیل فایل‌ها به Base64
-
-Keystore:
-
-```powershell
-[Convert]::ToBase64String(
-  [IO.File]::ReadAllBytes("$env:USERPROFILE\Downloads\sams-card-upload.jks")
-) | Set-Clipboard
-```
-
-Firebase Android config:
-
-```powershell
-[Convert]::ToBase64String(
-  [IO.File]::ReadAllBytes("$env:USERPROFILE\Downloads\google-services.json")
-) | Set-Clipboard
-```
-
-مقادیر Base64 فقط داخل GitHub Secrets ثبت می‌شوند و نباید در چت، Issue یا Commit قرار بگیرند.
-
-## ساخت AAB
-
-در GitHub:
-
-```text
-Actions
-→ Build Android Release
-→ Run workflow
-```
-
-ورودی اولین Build:
-
-```text
-version_name: 1.0.0
-version_code: 1
-```
-
-تا وقتی AAB قبلی پذیرفته نشده، می‌توان همان `version_code: 1` را دوباره Build کرد. بعد از اولین Upload موفق، برای هر نسخه جدید `version_code` باید افزایش پیدا کند.
-
-خروجی Workflow:
-
-```text
-SAMS-Card-Android-1.0.0-1
-└── app-release.aab
-```
-
-## Google Play Internal Testing
-
-برای Package اصلی `de.aplussolution.samscard` باید یک App Record جدا در Play Console ساخته شود. App خام قبلی که روی `de.aplussolution.apluscard` قفل شده، قابل تغییر Package نیست.
-
-```text
-Play Console
-→ Create app
-→ SAMS Card
-→ Testing and release
-→ Internal testing
-→ Create new release
-→ Upload app-release.aab
-```
-
-برای انتشار Android App Bundle باید Play App Signing فعال باشد. AAB با Upload Key شرکت امضا می‌شود و Google Play نسخه تحویلی به کاربران را با App Signing Key امضا می‌کند.
-
-بعد از اولین Upload:
-
-1. وارد `App integrity / App signing` شوید.
-2. SHA-256 مربوط به **App signing key certificate** را بردارید.
-3. آن را در Production به‌عنوان `ANDROID_APP_SIGNING_SHA256` ثبت کنید.
-4. سایت را Deploy کنید تا `assetlinks.json` با کلید Google Play هماهنگ شود.
+انتشار در گوگل‌پلی تا زمان دریافت اجازه گوگل و تأیید بالاترین کد نسخه متوقف است. فقط از همان برنامه، همان حساب و همان کلید آپلود استفاده کنید. وضعیت و شواهد در [گزارش بازیابی](../../docs/android-recovery.md) ثبت می‌شود.
 
 ## چک‌لیست تست داخلی
 

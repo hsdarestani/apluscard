@@ -1,6 +1,6 @@
 {% extends 'cards/base.html' %}
 {% load static sams_de %}
-{% block title %}Zahlungskasse · SAMS Club Lounge{% endblock %}
+{% block title %}Zahlungskasse · {{ app_title }}{% endblock %}
 {% block head %}
 <style>
   .transaction-success-popover[hidden]{display:none!important;}
@@ -17,7 +17,7 @@
 {% block content %}
 <section class="dashboard-head staff-private-head">
   <div>
-    <span class="eyebrow">SAMS Kasse</span>
+    <span class="eyebrow">{% if android_rewards %}{{ app_name }} · Kasse{% else %}SAMS Kasse{% endif %}</span>
     <h1>Zahlung<br><span class="gradient-text">anfordern</span></h1>
     <p class="muted">QR-Code scannen, Rechnungsbetrag und Trinkgeld eingeben. Der Kunde bestätigt anschließend nur noch die vorbereitete Zahlung.</p>
   </div>

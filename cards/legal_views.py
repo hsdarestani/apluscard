@@ -12,6 +12,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from .branding import android_client
 from .account_deletion import (
     DELETION_COMPLETION_DAYS,
     complete_account_deletion,
@@ -110,7 +111,8 @@ def complete_customer_profile(request):
 
     business = Business.objects.filter(slug=settings.DEFAULT_BUSINESS_SLUG, is_active=True).first()
     if business is None:
-        messages.error(request, "Die Registrierung ist momentan nicht verfügbar. Bitte wende dich an das SAMS-Team.")
+        team = "Support-Team" if android_client(request.META.get("HTTP_USER_AGENT")) else "SAMS-Team"
+        messages.error(request, f"Die Registrierung ist momentan nicht verfügbar. Bitte wende dich an das {team}.")
         return redirect("login")
 
     form = LegalAppleProfileCompletionForm(request.POST or None, user=request.user)

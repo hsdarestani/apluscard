@@ -1,6 +1,6 @@
 {% extends 'cards/base.html' %}
 {% load sams_de experience_tags compliance_tags email_verification_tags %}
-{% block title %}{{ wallet.display_name }} · SAMS Club Lounge{% endblock %}
+{% block title %}{{ wallet.display_name }} · {{ app_title }}{% endblock %}
 {% block head %}
 <style>
   .broadcast-image-field{grid-column:1/-1}
@@ -18,7 +18,7 @@
 </section>
 <section class="detail-grid">
   <article class="wallet-card compact-card tier-{{ wallet.tier|lower }}">
-    <div class="wallet-top"><span class="wallet-brand">SAMS CLUB<br>LOUNGE<small>bereitgestellt von <span class="aplus-signature">A+</span></small></span><span>{{ wallet.tier|sams_label|upper }}</span></div>
+    <div class="wallet-top"><span class="wallet-brand">{% if android_rewards %}LOUNGE<br>REWARDS{% else %}SAMS CLUB<br>LOUNGE{% endif %}<small>bereitgestellt von <span class="aplus-signature">A+</span></small></span><span>{{ wallet.tier|sams_label|upper }}</span></div>
     <div class="wallet-label">Aktuelles Guthaben</div><div class="wallet-balance">{{ wallet.balance|floatformat:2 }} €</div>
     <div class="wallet-bonus">Monatliche Aufladung: {{ wallet.monthly_topup_total|floatformat:2 }} €</div>
     <div class="qr-frame small-frame"><div class="qr-box small-qr"><img src="{{ wallet.qr_token|qr_data_uri }}" width="140" height="140" alt="Statischer Mitgliedscode für Mitglied {{ wallet.member_number }}"></div></div>

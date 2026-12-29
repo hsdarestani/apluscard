@@ -1,17 +1,17 @@
 {% extends 'cards/base.html' %}
-{% block title %}AGB · {{ legal.display_name }}{% endblock %}
+{% block title %}AGB · {% if android_rewards %}{{ app_name }}{% else %}{{ legal.display_name }}{% endif %}{% endblock %}
 {% block content %}
 <section class="legal-shell">
   <header class="panel legal-hero">
     <span class="eyebrow">Rechtliche Informationen</span>
     <h1>Allgemeine Geschäftsbedingungen</h1>
-    <p class="muted">für die App {{ legal.display_name }} und das darin angebotene Mitgliedsguthaben</p>
+    <p class="muted">für die App {% if android_rewards %}{{ app_name }}{% else %}{{ legal.display_name }}{% endif %} und das darin angebotene Mitgliedsguthaben</p>
     <div class="legal-meta"><span>Version {{ legal.terms_version }}</span><span>Gültig ab {{ legal.terms_effective_date|date:"d.m.Y" }}</span><span>{{ business.name }}</span></div>
   </header>
 
   <article class="panel legal-document">
     <h2>1. Anbieter und Geltungsbereich</h2>
-    <p>Diese Allgemeinen Geschäftsbedingungen gelten für die Nutzung der App {{ legal.display_name }}, der digitalen Mitgliedskarte, des Mitgliedsguthabens, des Treueprogramms und der darin veröffentlichten Angebote.</p>
+    <p>Diese Allgemeinen Geschäftsbedingungen gelten für die Nutzung der App {% if android_rewards %}{{ app_name }}{% else %}{{ legal.display_name }}{% endif %}, der digitalen Mitgliedskarte, des Mitgliedsguthabens, des Treueprogramms und der darin veröffentlichten Angebote.</p>
     <p>Anbieter ist <strong>{{ legal.responsible_name }}</strong>{% if legal.controller_address %}, <span class="legal-address">{{ legal.controller_address }}</span>{% endif %}. Die App wird technisch durch A+ bereitgestellt. Vertragspartner für Guthaben, Zahlungen, Angebote und Leistungen vor Ort bleibt der in dieser App genannte Anbieter.</p>
 
     <h2>2. Voraussetzungen und Registrierung</h2>

@@ -1,5 +1,5 @@
 {% extends 'cards/base.html' %}
-{% block title %}Rechtliche Aktualisierung · {{ business.name }}{% endblock %}
+{% block title %}Rechtliche Aktualisierung {% if android_rewards %}· {{ app_name }}{% else %}· {{ business.name }}{% endif %}{% endblock %}
 {% block content %}
 <section class="legal-shell">
   <header class="panel legal-hero">

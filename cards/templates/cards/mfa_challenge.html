@@ -83,8 +83,8 @@
 
     try {
       await biometric.verifyIdentity({
-        reason: 'Sicherheitsbestätigung für Sams Club Lounge',
-        title: 'Sams Club Lounge',
+        reason: 'Sicherheitsbestätigung für {{ app_name|escapejs }}',
+        title: '{{ app_name|escapejs }}',
         subtitle: 'Geschützten Verwaltungszugriff bestätigen',
         description: 'Bestätige deine Identität auf diesem Gerät.',
         useFallback: true,

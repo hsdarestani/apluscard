@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.db import OperationalError, ProgrammingError
 
+from .branding import ANDROID_ART, ANDROID_NAME, android_client
+
 
 def apple_login(request):
     unread_count = 0
@@ -26,6 +28,7 @@ def apple_login(request):
             has_customer_wallet = False
             current_membership_role = ""
             can_manage_content = False
+    android = android_client(request.META.get("HTTP_USER_AGENT"))
     return {
         "apple_login_enabled": settings.APPLE_LOGIN_ENABLED,
         "apple_wallet_enabled": settings.APPLE_WALLET_ENABLED,
@@ -33,8 +36,11 @@ def apple_login(request):
         "has_customer_wallet": has_customer_wallet,
         "current_membership_role": current_membership_role,
         "can_manage_content": can_manage_content,
-        "app_name": settings.APP_NAME,
-        "app_short_name": settings.APP_SHORT_NAME,
+        "android_rewards": android,
+        "android_art": ANDROID_ART if android else "",
+        "app_name": ANDROID_NAME if android else settings.APP_NAME,
+        "app_title": ANDROID_NAME if android else "SAMS Club Lounge",
+        "app_short_name": ANDROID_NAME if android else settings.APP_SHORT_NAME,
         "app_publisher": settings.APP_PUBLISHER,
         "app_support_email": settings.APP_SUPPORT_EMAIL,
         "android_package_name": settings.ANDROID_PACKAGE_NAME,

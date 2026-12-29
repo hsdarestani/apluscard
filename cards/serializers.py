@@ -4,6 +4,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import serializers
 
 from .experience_models import TransactionCase
+from .branding import android_client, android_notice
 from .models import AppNotification, LedgerEntry, Location, Membership, Offer, PaymentRequest, PushDevice, Wallet
 
 
@@ -119,6 +120,14 @@ class PaymentConfirmSerializer(serializers.Serializer):
 
 
 class AppNotificationSerializer(serializers.ModelSerializer):
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        if request and android_client(request.META.get("HTTP_USER_AGENT")):
+            for field in ("title", "body"):
+                data[field] = android_notice(data[field])
+        return data
+
     location_name = serializers.CharField(source="location.name", read_only=True)
 
     class Meta:

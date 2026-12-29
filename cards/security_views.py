@@ -6,7 +6,6 @@ from types import SimpleNamespace
 
 import pyotp
 import qrcode
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden, JsonResponse
@@ -16,6 +15,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
+from .branding import app_name
 from .models import AuditEvent, Business
 from .security_models import PrivilegedMfaDevice
 from .security_services import (
@@ -114,7 +114,7 @@ def mfa_setup(request):
     totp = pyotp.TOTP(secret)
     provisioning_uri = totp.provisioning_uri(
         name=request.user.email or request.user.username,
-        issuer_name=getattr(settings, "APP_NAME", "Sams Club Lounge"),
+        issuer_name=app_name(request),
     )
 
     if request.method == "POST":

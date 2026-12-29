@@ -4,7 +4,7 @@
 {% block content %}
 <section class="dashboard-head">
   <div>
-    <span class="eyebrow">{{ wallet.business.name }}</span>
+    <span class="eyebrow">{% if android_rewards %}{{ app_name }}{% else %}{{ wallet.business.name }}{% endif %}</span>
     <h1>Willkommen,<br><span class="gradient-text">{{ wallet.display_name }}</span></h1>
     <p class="muted">Eine Mitgliedskarte für alle drei Standorte.</p>
   </div>
@@ -32,7 +32,7 @@
     <div><span class="eyebrow">Zahlungsfreigabe</span><h2>Zahlung bestätigen</h2></div>
     <span class="status-pill pending">{{ payment.location.name }}</span>
   </div>
-  <p>{{ payment.description|default:"SAMS Zahlung" }}{% if payment.order_reference %} · {{ payment.order_reference }}{% endif %}</p>
+  <p>{% if android_rewards %}{{ payment.description|default:"Zahlung" }}{% else %}{{ payment.description|default:"SAMS Zahlung" }}{% endif %}{% if payment.order_reference %} · {{ payment.order_reference }}{% endif %}</p>
   <p><strong>Rechnungsbetrag:</strong> {{ payment.base_amount|floatformat:2 }} €</p>
   <p><strong>Trinkgeld:</strong> {{ payment.tip_selected_amount|floatformat:2 }} €</p>
   <p class="muted">Das Trinkgeld wurde vom Mitarbeiter eingetragen. Bitte prüfe die Beträge und bestätige anschließend die vorbereitete Zahlung.</p>
@@ -45,7 +45,7 @@
 {% wallet_qr_payload wallet as qr_payload %}
 <section class="customer-grid" data-pending-payments-url="{% url 'api_pending_payments' %}">
   <article class="wallet-card tier-{{ wallet.tier|lower }}">
-    <div class="wallet-top"><span class="wallet-brand">SAMS CLUB<br>LOUNGE<small>bereitgestellt von <span class="aplus-signature">A+</span></small></span><span>{{ wallet.tier|sams_label|upper }}</span></div>
+    <div class="wallet-top"><span class="wallet-brand">{% if android_rewards %}LOUNGE<br>REWARDS{% else %}SAMS CLUB<br>LOUNGE{% endif %}<small>bereitgestellt von <span class="aplus-signature">A+</span></small></span><span>{{ wallet.tier|sams_label|upper }}</span></div>
     <div class="wallet-label">Verfügbares Guthaben</div>
     <div class="wallet-balance">{{ wallet.balance|floatformat:2 }} €</div>
     <div class="wallet-bonus">Diesen Monat aufgeladen: {{ wallet.monthly_topup_total|floatformat:2 }} €</div>
@@ -53,7 +53,7 @@
     <div class="qr-frame"><div class="qr-box"><img id="wallet-payment-qr" src="{{ qr_payload.data_uri }}" width="194" height="194" alt="QR-Code der Mitgliedskarte"></div></div>
     <div class="wallet-code">Mitglieds-QR · identisch mit Apple Wallet</div>
     <div class="wallet-code">Mitgliedsnummer {{ wallet.member_number }}</div>
-    <div class="member-line"><span>Für alle SAMS Standorte</span><span>✦ {{ wallet.tier|sams_label }}</span></div>
+    <div class="member-line"><span>{% if android_rewards %}Für alle Standorte{% else %}Für alle SAMS Standorte{% endif %}</span><span>✦ {{ wallet.tier|sams_label }}</span></div>
     <div class="wallet-actions">
       {% if apple_wallet_enabled %}<a class="apple-wallet-button" href="{% url 'apple_wallet_pass' %}" data-wallet-link-url="{% url 'apple_wallet_link' %}"><span>＋</span><strong>Zu Apple Wallet hinzufügen</strong></a>{% endif %}
       <a class="button secondary full" href="{% url 'transaction_cases' %}">Transaktionen & Prüffälle</a>
@@ -93,10 +93,10 @@
         {% for entry in entries %}
         <div class="transaction-row transaction-row-actions">
           <div class="transaction-icon {{ entry.entry_type|lower }}">{% if entry.amount > 0 %}+{% else %}−{% endif %}</div>
-          <div class="transaction-main"><strong>{{ entry.entry_type|sams_label }}</strong><span>{{ entry.location.name|default:"SAMS" }} · {{ entry.created_at|date:"d.m.Y H:i" }}</span><div class="transaction-links"><a class="bill-link" href="{% url 'bill_detail' entry.id %}">Beleg {{ entry.bill_number }} öffnen</a><a class="case-link" href="{% url 'transaction_case_create' entry.id %}">Transaktion melden</a></div></div>
+          <div class="transaction-main"><strong>{{ entry.entry_type|sams_label }}</strong><span>{% if android_rewards %}{{ entry.location.name|default:"Alle Standorte" }}{% else %}{{ entry.location.name|default:"SAMS" }}{% endif %} · {{ entry.created_at|date:"d.m.Y H:i" }}</span><div class="transaction-links"><a class="bill-link" href="{% url 'bill_detail' entry.id %}">Beleg {{ entry.bill_number }} öffnen</a><a class="case-link" href="{% url 'transaction_case_create' entry.id %}">Transaktion melden</a></div></div>
           <div class="transaction-amount {% if entry.amount > 0 %}positive{% else %}negative{% endif %}">{{ entry.amount|floatformat:2 }} €</div>
         </div>
-        {% empty %}<div class="empty-state">Deine erste SAMS-Aktivität erscheint hier.</div>{% endfor %}
+        {% empty %}<div class="empty-state">Deine erste {% if android_rewards %}Aktivität{% else %}SAMS-Aktivität{% endif %} erscheint hier.</div>{% endfor %}
       </div>
     </article>
   </div>
