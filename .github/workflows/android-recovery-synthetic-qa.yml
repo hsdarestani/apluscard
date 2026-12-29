@@ -67,7 +67,7 @@ jobs:
           test -f "$ANDROID_AVD_HOME/rewards.ini"
           emulator -list-avds | grep -Fx rewards
           emulator -avd rewards -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          trap 'adb emu kill || true' EXIT
+          trap 'adb emu kill || true; if test -f "$RUNNER_TEMP/emulator.log"; then cp "$RUNNER_TEMP/emulator.log" device-evidence/emulator.log; fi' EXIT
           timeout 300 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done'
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
@@ -82,6 +82,9 @@ jobs:
         if: always()
         with:
           name: Android-7-synthetic-qa-${{ github.run_id }}-${{ github.run_attempt }}
-          path: device-evidence/acceptance.json
+          path: |
+            device-evidence/acceptance.json
+            device-evidence/preauth-launch-failed.png
+            device-evidence/emulator.log
           retention-days: 30
           if-no-files-found: warn
