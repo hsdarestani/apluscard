@@ -29,6 +29,7 @@ from cards.models import Business, BusinessSettings, Wallet, MemberProfile, Memb
 from cards.compliance_models import TestWalletMarker
 from cards.compliance_qr import resolve_identity_qr, resolve_payment_qr
 from cards.push_models import PushDelivery
+from cards.legal_models import LegalConfiguration
 
 User = get_user_model()
 def guarded(user, marker, email):
@@ -52,6 +53,7 @@ def execute(p):
                 assert not User.objects.filter(email__iexact=p["email"]).exists()
                 b = Business.objects.get(slug=settings.DEFAULT_BUSINESS_SLUG, is_active=True)
                 assert BusinessSettings.objects.filter(business=b).exists()
+                assert LegalConfiguration.objects.filter(business=b).exists()
                 u = User.objects.create_user(username=p["username"], email=p["email"],
                     first_name="Synthetic Lounge", last_name="QA Only", password=p["password"])
                 MemberProfile.objects.create(user=u, age_confirmed=True, email_verified=True,
@@ -239,7 +241,19 @@ def login(password):
     hide_keyboard()
     t=wait("Bei Lounge Rewards anmelden","password entered")
     tap(find(t,r"^Bei Lounge Rewards anmelden$"))
-    t=wait("Wo möchtest du|Standort auswählen|Verfügbares Guthaben|QR-Code der Mitgliedskarte","authenticated")
+    t=wait("Bitte kurz bestätigen|Bestätigen und fortfahren|Wo möchtest du|Standort auswählen|Verfügbares Guthaben|QR-Code der Mitgliedskarte","authenticated")
+    if re.search("Bitte kurz bestätigen|Bestätigen und fortfahren",labels(t),re.I):
+        # The signed client performs ordinary required acceptance for the synthetic identity only.
+        for _ in range(5):
+            boxes=[n for n in t.iter() if n.get("class")=="android.widget.CheckBox" and visible(n) and n.get("checked")=="false"]
+            if boxes:
+                tap(boxes[0]); time.sleep(.4); t=ui(); continue
+            submit=find(t,r"Bestätigen und fortfahren")
+            if submit is not None:
+                tap(submit); break
+            swipe(); t=ui()
+        t=wait("Wo möchtest du|Standort auswählen|Verfügbares Guthaben|QR-Code der Mitgliedskarte","post-legal onboarding")
+        record("synthetic_required_legal_confirmations",True)
     if re.search("Wo möchtest du|Standort auswählen",labels(t),re.I) and not re.search("Verfügbares Guthaben",labels(t),re.I):
         tap(find(t,r"auswählen"))
         t=wait("Verfügbares Guthaben|QR-Code der Mitgliedskarte","customer card")
