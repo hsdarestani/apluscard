@@ -1,17 +1,27 @@
 name: Build Android Release
 
 on:
+  push:
+    branches: [recovery/lounge-rewards-android-20261229]
+    paths:
+      - .github/workflows/build-android-release.yml
+      - mobile/ci/verify-android.sh
+      - mobile/ci/check-artwork.cjs
+      - mobile/ci/android-brand.cjs
+      - mobile/assets-android/**
+      - mobile/capacitor.config.ts
+      - mobile/www-android/**
   workflow_dispatch:
     inputs:
       version_name:
-        description: Sichtbare App-Version, z. B. 1.0.2
+        description: Sichtbare App-Version, z. B. 1.0.4
         required: true
-        default: "1.0.2"
+        default: "1.0.4"
         type: string
       version_code:
         description: Eindeutiger, bei jedem Upload höherer Versionscode
         required: true
-        default: "3"
+        default: "7"
         type: string
 
 permissions:
@@ -27,18 +37,15 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     env:
-      ANDROID_VERSION_NAME: ${{ inputs.version_name }}
-      ANDROID_VERSION_CODE: ${{ inputs.version_code }}
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.0.4' }}
+      ANDROID_VERSION_CODE: ${{ inputs.version_code || '7' }}
       ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/mobile/android/app/sams-card-upload.jks
 
     steps:
       - name: Repository auschecken
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Node.js einrichten
         uses: actions/setup-node@v4
@@ -52,6 +59,12 @@ jobs:
           java-version: "21"
 
       - name: Release-Secrets und Version prüfen
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -73,6 +86,7 @@ jobs:
           npx cap add android
           npx cap sync android
           npm run assets:android
+          git diff --exit-code -- assets www ios ci/*ios*
 
       - name: Kamera- und Biometrie-Berechtigungen eintragen
         shell: bash
@@ -90,6 +104,9 @@ jobs:
           grep -q 'android.permission.USE_BIOMETRIC' "$MANIFEST"
 
       - name: Firebase- und Signing-Dateien sicher bereitstellen
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -98,10 +115,13 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
           cp mobile/ci/sams-release-signing.gradle mobile/android/app/sams-release-signing.gradle
           printf '\napply from: "sams-release-signing.gradle"\n' >> mobile/android/app/build.gradle
-          test -s mobile/android/app/google-services.json
+          jq -e '.client[] | select(.client_info.android_client_info.package_name == "de.aplussolution.samscard")' mobile/android/app/google-services.json >/dev/null
           test -s "$ANDROID_KEYSTORE_PATH"
 
       - name: Upload-Key prüfen
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -112,29 +132,28 @@ jobs:
 
       - name: Signiertes AAB bauen
         working-directory: mobile/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
           set -Eeuo pipefail
           chmod +x gradlew
           ./gradlew :app:bundleRelease --no-daemon --stacktrace
 
-      - name: AAB-Signatur und Prüfsumme prüfen
-        id: android-output
+      - name: Verify release identity, upload certificate and compiled artwork
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         shell: bash
-        run: |
-          set -Eeuo pipefail
-          AAB_PATH="mobile/android/app/build/outputs/bundle/release/app-release.aab"
-          test -s "$AAB_PATH"
-          jarsigner -verify -certs "$AAB_PATH" >/dev/null
-          sha256sum "$AAB_PATH" | tee "$AAB_PATH.sha256"
-          echo "aab_path=$AAB_PATH" >> "$GITHUB_OUTPUT"
+        run: bash mobile/ci/verify-android.sh
 
-      - name: AAB als Workflow-Artefakt speichern
+      - name: Save verified Android bundle, universal test APK and evidence
         uses: actions/upload-artifact@v4
         with:
-          name: SAMS-Card-Android-${{ inputs.version_name }}-${{ inputs.version_code }}
-          path: |
-            ${{ steps.android-output.outputs.aab_path }}
-            ${{ steps.android-output.outputs.aab_path }}.sha256
+          name: Lounge-Rewards-Android-${{ env.ANDROID_VERSION_NAME }}-${{ env.ANDROID_VERSION_CODE }}
+          path: evidence/
           if-no-files-found: error
           retention-days: 30
