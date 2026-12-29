@@ -161,8 +161,8 @@ def shell(*args):
     return adb("shell", *args).strip()
 
 def ui():
-    shell("uiautomator","dump","/sdcard/loungeqa.xml")
-    return ET.fromstring(adb("exec-out","cat","/sdcard/loungeqa.xml",binary=True))
+    shell("uiautomator","dump","/sdcard/window.xml")
+    return ET.fromstring(adb("exec-out","cat","/sdcard/window.xml",binary=True))
 
 def label(n):
     return (n.get("text","") + " " + n.get("content-desc","")).strip()
@@ -199,6 +199,12 @@ def wait(pattern, stage, seconds=100):
         except (RuntimeError,ET.ParseError,subprocess.TimeoutExpired):
             pass
         time.sleep(1)
+    try:
+        print("QA UI timeout stage="+stage+" emulator_devices="+str(len([x for x in adb("devices").splitlines() if "\tdevice" in x])),flush=True)
+        t=ui()
+        print("QA UI diagnostic markers: "+json.dumps({k:bool(re.search(v,labels(t),re.I)) for k,v in {"landing":"Dein Abend|Mitglied werden|Deine Lounge","login":"Passwort|Bei Lounge Rewards anmelden","legal":"Bitte kurz bestätigen","card":"Verfügbares Guthaben|QR-Code der Mitgliedskarte","error":"Fehler|nicht möglich|not responding","launcher":"Lounge Rewards|Gmail|Google"}.items()}),flush=True)
+    except Exception:
+        print("QA UI diagnostics unavailable; emulator connection may be lost",flush=True)
     raise AssertionError("UI state missing: " + stage)
 
 def swipe(up=True):
@@ -216,18 +222,31 @@ def hide_keyboard():
         shell("input","keyevent","KEYCODE_BACK")
     time.sleep(.4)
 
-def login(password):
+def launch():
     assert "Success" in adb("install","-r","release/universal.apk")
     identity=shell("dumpsys","package",PKG)
     assert re.search(r"\bversionCode=7\b",identity) and "versionName=1.0.4" in identity
     record("installed_exact_version", True)
     shell("input","keyevent","KEYCODE_WAKEUP")
     shell("wm","dismiss-keyguard")
-    # Grant on the isolated emulator, not on any existing user's device.
+    # Match the previously successful installed-app acceptance path.
+    shell("am","start","-W","-a","android.settings.APPLICATION_DETAILS_SETTINGS","-d","package:"+PKG)
+    wait("Lounge Rewards","installed app info",40)
+    shell("input","keyevent","HOME")
+    time.sleep(2)
+    shell("am","force-stop",PKG)
+    shell("am","start","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",PKG+"/.MainActivity")
+    try:
+        t=wait("Dein Abend|Mitglied werden|Deine Lounge","landing",120)
+    except Exception:
+        try: (EVIDENCE/"preauth-launch-failed.png").write_bytes(screenshot())
+        except Exception: pass
+        raise
+    record("original_apk_landing",True)
     shell("pm","grant",PKG,"android.permission.POST_NOTIFICATIONS")
-    shell("am","start","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER",
-        "-n",PKG+"/.MainActivity")
-    t=wait("Dein Abend|Mitglied werden|Deine Lounge","landing")
+    return t
+
+def login(password,t):
     tap(find(t,r"^Anmelden$"))
     t=wait("E-Mail-Adresse oder Benutzername|Passwort","login")
     assert "Lounge Rewards" in labels(t)
@@ -348,8 +367,9 @@ def main():
     password="Qa"+secrets.token_hex(18)+"7Z"
     print("::add-mask::"+password,flush=True)
     try:
+        t=launch()
         record("provision",remote("provision",password=password))
-        t=login(password)
+        t=login(password,t)
         qr_test(t)
         push_test()
         record("complete",True)
