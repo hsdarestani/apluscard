@@ -1,0 +1,87 @@
+name: Lounge Rewards owner-authorized synthetic Android QA
+on:
+  push:
+    branches: [recovery/lounge-rewards-android-20261229]
+    paths:
+      - .github/workflows/android-recovery-synthetic-qa.yml
+      - mobile/ci/authorized-synthetic-qa.py
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: lounge-rewards-single-synthetic-qa-20261229
+  cancel-in-progress: false
+jobs:
+  signed-qa:
+    if: github.ref == 'refs/heads/recovery/lounge-rewards-android-20261229'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 22
+    env:
+      SSH_HOST: ${{ secrets.NEWHOST }}
+      SSH_PRIVATE_KEY: ${{ secrets.HETZNER_SSH_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52502788052
+          artifact-ids: 18137212459
+          merge-multiple: true
+          path: release
+      - name: Verify unchanged signed original APK
+        run: |
+          cd release
+          sha256sum -c SHA256SUMS
+          echo "9d84d81011f214a8eebb578e94a66b9645a48a73ac60a6a237b025738e70fe9a  universal.apk" | sha256sum -c -
+          test "$(cat revision.txt)" = a682cf050bf69194722fdeff73536279e4fdca0b
+      - name: Configure canonical STRATO SSH and verify isolated target
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "$SSH_HOST" = "217.160.50.71"
+          test -n "$SSH_PRIVATE_KEY"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/strato_sams
+          chmod 600 ~/.ssh/strato_sams
+          ssh-keyscan -t ed25519 -H -p 22 "$SSH_HOST" > ~/.ssh/known_hosts
+          test -s ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          ssh -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15 -i ~/.ssh/strato_sams -p 22 "root@$SSH_HOST" true
+      - name: Prepare isolated Android emulator
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          sdkmanager --install "system-images;android-35;google_apis;x86_64" "emulator" >/dev/null
+          python3 -m pip install --quiet opencv-python-headless
+          python3 -m py_compile mobile/ci/authorized-synthetic-qa.py
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME" device-evidence
+          avdmanager create avd --force -n rewards -k "system-images;android-35;google_apis;x86_64" -d pixel_6 -p "$ANDROID_AVD_HOME/rewards.avd" <<< no
+          test -f "$ANDROID_AVD_HOME/rewards.ini"
+          emulator -list-avds | grep -Fx rewards
+          emulator -avd rewards -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done'
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          python3 mobile/ci/authorized-synthetic-qa.py
+      - name: Independently deactivate and verify the sole marked account
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 mobile/ci/authorized-synthetic-qa.py cleanup
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-7-synthetic-qa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: device-evidence/acceptance.json
+          retention-days: 30
+          if-no-files-found: warn
