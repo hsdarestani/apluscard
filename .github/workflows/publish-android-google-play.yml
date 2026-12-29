@@ -6,12 +6,10 @@ on:
       build_run_id:
         description: GitHub Actions run containing the signed AAB artifact
         required: true
-        default: "31107996225"
         type: string
       artifact_name:
         description: Signed Android artifact name
         required: true
-        default: "SAMS-Card-Android-1.0.2-5"
         type: string
       track:
         description: Google Play release track
@@ -26,7 +24,7 @@ on:
       release_status:
         description: Release state in Google Play
         required: true
-        default: completed
+        default: draft
         type: choice
         options:
           - draft
@@ -41,7 +39,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  suspended:
+    name: Publishing disabled during suspension
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::Hold uploads until Google permits correction on this record and the maximum Play code is confirmed. See docs/android-recovery.md."
+          exit 1
+
   publish:
+    # Preserve the existing release integration, with no credential access during the hold.
+    if: ${{ false }}
     name: Upload signed AAB to Google Play
     runs-on: ubuntu-latest
     environment: production

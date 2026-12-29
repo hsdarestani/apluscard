@@ -1,16 +1,6 @@
 name: Build Android Release
 
 on:
-  push:
-    branches: [recovery/lounge-rewards-android-20261229]
-    paths:
-      - .github/workflows/build-android-release.yml
-      - mobile/ci/verify-android.sh
-      - mobile/ci/check-artwork.cjs
-      - mobile/ci/android-brand.cjs
-      - mobile/assets-android/**
-      - mobile/capacitor.config.ts
-      - mobile/www-android/**
   workflow_dispatch:
     inputs:
       version_name:

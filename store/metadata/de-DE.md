@@ -1,8 +1,9 @@
-# Sams Club Lounge – Store-Metadaten (Deutsch)
+# Store-Metadaten (Deutsch)
 
 ## Öffentliche Identität
 
-- **App-Name:** Sams Club Lounge
+- **Android:** Lounge Rewards
+- **iOS:** Sams Club Lounge
 - **Entwickler / Publisher:** A+ Solution GmbH
 - **Support-E-Mail:** app@aplus-solution.de
 - **Android Package Name:** `de.aplussolution.samscard`
@@ -15,34 +16,30 @@
 
 ### App-Titel
 
-Sams Club Lounge
+Lounge Rewards
 
 ### Kurzbeschreibung
 
-Digitale Mitgliedskarte mit QR-Code, Guthaben, Transaktionen und Angeboten.
+Digitale Mitgliedskarte für Bad Vilbel mit QR-Code, Guthaben und Angeboten.
 
 ### Vollständige Beschreibung
 
-Mit Sams Club Lounge hast du deine digitale Mitgliedskarte immer dabei.
+Mit Lounge Rewards hast du deine Mitgliedskarte für drei teilnehmende Lokale in Bad Vilbel auf dem Smartphone. Wähle deinen Standort und zeige deinen persönlichen QR-Code vor. In der App siehst du dein aktuelles Guthaben und kannst Zahlungen, Aufladungen und Belege nachverfolgen.
 
-Die App stellt wichtige Mitgliedsfunktionen übersichtlich an einem Ort bereit:
+- Standorte mit Adresse und Wegbeschreibung ansehen
+- Mitgliedskarte und Guthaben an allen drei Standorten nutzen
+- Angebote und Vorteile für Mitglieder entdecken
+- Auf Wunsch Mitteilungen zu Zahlungen, Aufladungen und Angeboten erhalten
+- Rückfragen zu einer Transaktion direkt beim Betrieb einreichen
+- Privatsphäre verwalten oder die Löschung des Kontos beantragen
 
-- digitale Mitgliedskarte mit persönlichem QR-Code
-- aktueller Guthabenstand
-- transparente Transaktions- und Belegübersicht
-- Auswahl des gewünschten SAMS-Standorts
-- Mitteilungen zu Zahlungen, Aufladungen und Angeboten
-- Apple-Wallet-Unterstützung auf kompatiblen Geräten
-- Meldung und Nachverfolgung unklarer Transaktionen
-- Datenschutz-Einstellungen und digitaler Antrag auf Kontolöschung
-
-Sams Club Lounge wird technisch von der A+ Solution GmbH bereitgestellt.
+Die App wird von der A+ Solution GmbH technisch bereitgestellt. Sie richtet sich an volljährige Mitglieder der teilnehmenden Lokale in Bad Vilbel.
 
 Support: app@aplus-solution.de
 
-### Release Notes 1.0.2
+### Versionshinweise 1.0.4
 
-Verbesserte Push-Mitteilungen, zuverlässiger QR-Scanner, optimierte mobile Transaktionsansicht, neue Mitteilungsfunktionen und überarbeitete Apple-Wallet-Karte.
+Die Android-App heißt jetzt Lounge Rewards. Sie hat ein neues App-Symbol und einen neuen Startbildschirm. Dein Konto, deine Mitgliedskarte, dein Guthaben und deine bisherigen Transaktionen bleiben erhalten.
 
 ## Apple App Store
 
