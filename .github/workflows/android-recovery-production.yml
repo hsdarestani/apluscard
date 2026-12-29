@@ -69,7 +69,7 @@ jobs:
           from django.conf import settings
           from django.db import connection
           from django.db.models import Count
-          from cards.models import PushDevice
+          from cards.models import PushDevice, AppNotification
           from cards.push_models import PushDelivery
           from cards.push_services import _firebase_app, _apns_auth_token
           assert connection.vendor == "postgresql"
@@ -82,6 +82,9 @@ jobs:
           print("Database connectivity and both push provider credentials OK")
           print("Active device counts by platform:", list(PushDevice.objects.filter(is_active=True).values("platform").annotate(count=Count("id"))))
           print("Push queue status counts:", list(PushDelivery.objects.values("status").annotate(count=Count("id")).order_by("status")))
+          print("Historical successful payment-notification deliveries:", PushDelivery.objects.filter(status="SENT", notification__kind=AppNotification.Kind.PAYMENT, notification__data__has_key="payment_request_id").count())
+          from cards.compliance_models import TestWalletMarker
+          print("Marked test wallets with an active owner:", TestWalletMarker.objects.filter(wallet__owner__is_active=True).count())
           ' </dev/null
           for marker in /root/.sams-push-smoke-customer-tip-v1 /root/.sams-transaction-push-smoke-v1; do
             if test -f "$marker"; then echo "$(basename "$marker"): previously completed"; else echo "$(basename "$marker"): not recorded"; fi
