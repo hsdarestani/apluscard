@@ -1,6 +1,6 @@
 {% extends 'cards/base.html' %}
 {% load sams_de %}
-{% block title %}Inhalte verwalten · SAMS Club Lounge{% endblock %}
+{% block title %}Inhalte verwalten · {{ app_title }}{% endblock %}
 {% block head %}
 <style>
   .manage-hub-head{margin-bottom:14px}
@@ -51,7 +51,7 @@
 {% block content %}
 <section class="dashboard-head manage-hub-head">
   <div>
-    <span class="eyebrow">SAMS-App-Verwaltung</span>
+    <span class="eyebrow">{% if android_rewards %}{{ app_name }} · Verwaltung{% else %}SAMS-App-Verwaltung{% endif %}</span>
     <h1>Inhalte <span class="gradient-text">verwalten</span></h1>
     <p class="muted">Wähle einfach den Bereich, den du bearbeiten möchtest. Nur der geöffnete Bereich bleibt sichtbar.</p>
   </div>

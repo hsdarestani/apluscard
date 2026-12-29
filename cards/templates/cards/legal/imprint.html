@@ -1,11 +1,11 @@
 {% extends 'cards/base.html' %}
-{% block title %}Impressum · {{ legal.display_name }}{% endblock %}
+{% block title %}Impressum · {% if android_rewards %}{{ app_name }}{% else %}{{ legal.display_name }}{% endif %}{% endblock %}
 {% block content %}
 <section class="legal-shell">
   <header class="panel legal-hero">
     <span class="eyebrow">Anbieterkennzeichnung</span>
     <h1>Impressum</h1>
-    <p class="muted">Angaben für {{ legal.display_name }}</p>
+    <p class="muted">Angaben für {% if android_rewards %}{{ app_name }}{% else %}{{ legal.display_name }}{% endif %}</p>
   </header>
 
   <article class="panel legal-document">

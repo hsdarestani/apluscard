@@ -15,6 +15,7 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 
+from .branding import android_notice
 from .models import AppNotification, PushDevice
 
 logger = logging.getLogger(__name__)
@@ -174,8 +175,8 @@ def _send_android(notification, devices):
     message = messaging.MulticastMessage(
         tokens=[device.token for device in devices],
         notification=messaging.Notification(
-            title=notification.title,
-            body=notification.body,
+            title=android_notice(notification.title),
+            body=android_notice(notification.body),
             image=image_url,
         ),
         data=_string_data(notification),

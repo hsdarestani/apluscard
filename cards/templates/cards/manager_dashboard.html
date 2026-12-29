@@ -1,10 +1,10 @@
 {% extends 'cards/base.html' %}
 {% load static sams_de %}
-{% block title %}Verwaltung · SAMS Club Lounge{% endblock %}
+{% block title %}Verwaltung · {{ app_title }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'cards/manager-scanner.css' %}">{% endblock %}
 {% block content %}
 <section class="dashboard-head">
-  <div><span class="eyebrow">{{ membership.business.name }}</span><h1>SAMS<br><span class="gradient-text">Verwaltungszentrale</span></h1><p class="muted">Drei Standorte und ein gemeinsames Guthabensystem.</p></div>
+  <div><span class="eyebrow">{% if android_rewards %}Betrieb · {{ membership.business.name }}{% else %}{{ membership.business.name }}{% endif %}</span><h1>{% if android_rewards %}{{ app_name }}<br>{% else %}SAMS<br>{% endif %}<span class="gradient-text">Verwaltungszentrale</span></h1><p class="muted">Drei Standorte und ein gemeinsames Guthabensystem.</p></div>
   <div class="dashboard-context"><span class="vip-chip">Zahlung aktiv</span><span class="role-pill">{{ membership.role|sams_label }}</span><a class="button secondary small" href="{% url 'notification_center' %}">Alle Mitteilungen</a><a class="button primary small" href="{% url 'transaction_cases' %}">Transaktionsfälle</a></div>
 </section>
 

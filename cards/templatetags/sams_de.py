@@ -1,5 +1,7 @@
 from django import template
 
+from ..branding import android_notice
+
 register = template.Library()
 
 LABELS = {
@@ -30,3 +32,8 @@ LABELS = {
 @register.filter
 def sams_label(value):
     return LABELS.get(str(value), value)
+
+
+@register.filter
+def notice_text(value, android):
+    return android_notice(value) if android else value

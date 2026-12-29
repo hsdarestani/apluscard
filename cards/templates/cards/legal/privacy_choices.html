@@ -1,5 +1,5 @@
 {% extends 'cards/base.html' %}
-{% block title %}Datenschutz-Einstellungen · {{ business.name }}{% endblock %}
+{% block title %}Datenschutz-Einstellungen {% if android_rewards %}· {{ app_name }}{% else %}· {{ business.name }}{% endif %}{% endblock %}
 {% block content %}
 <section class="legal-shell">
   <header class="panel legal-hero">

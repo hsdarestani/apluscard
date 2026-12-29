@@ -288,7 +288,7 @@ async function enableNativePush({ requestPermission = false } = {}) {
   if (platform === 'ANDROID' && typeof plugin.createChannel === 'function') {
     await plugin.createChannel({
       id: 'sams_updates',
-      name: 'SAMS Mitteilungen',
+      name: 'Lounge Rewards · Mitteilungen',
       description: 'Zahlungen, Guthaben, Angebote und wichtige Kontohinweise',
       importance: 5,
       visibility: 1,

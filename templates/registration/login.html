@@ -12,7 +12,7 @@
     <div class="hero-badges"><span class="hero-badge">Mitgliedsguthaben</span><span class="hero-badge">Bezahlen per QR-Code</span><span class="hero-badge">Exklusive Vorteile</span></div>
   </div>
   <div class="panel auth-panel">
-    <div class="auth-brand"><span class="brand-emblem brand-emblem-logo"><img src="{% url 'app_icon' 192 %}?v=scl-20260725" width="44" height="44" alt=""></span><span class="brand-copy"><strong>{{ app_name|upper }}</strong><small>bereitgestellt von <span class="aplus-signature">A+</span></small></span></div>
+    <div class="auth-brand"><span class="brand-emblem brand-emblem-logo"><img src="{% if android_rewards %}{{ android_art }}{% else %}{% url 'app_icon' 192 %}?v=scl-20260725{% endif %}" width="44" height="44" alt=""></span><span class="brand-copy"><strong>{{ app_name|upper }}</strong><small>bereitgestellt von <span class="aplus-signature">A+</span></small></span></div>
     <span class="eyebrow">Willkommen zurück</span>
     <h1>Anmelden</h1>
     <p class="muted">Zugang für Mitglieder, Mitarbeiter und Verwaltung.</p>

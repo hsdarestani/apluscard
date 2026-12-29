@@ -1,11 +1,11 @@
 {% extends 'cards/base.html' %}
-{% block title %}Datenschutzerklärung · {{ legal.display_name }}{% endblock %}
+{% block title %}Datenschutzerklärung · {% if android_rewards %}{{ app_name }}{% else %}{{ legal.display_name }}{% endif %}{% endblock %}
 {% block content %}
 <section class="legal-shell">
   <header class="panel legal-hero">
     <span class="eyebrow">Schutz deiner Daten</span>
     <h1>Datenschutzerklärung</h1>
-    <p class="muted">Informationen nach Art. 13 und 14 DSGVO für {{ legal.display_name }}</p>
+    <p class="muted">Informationen nach Art. 13 und 14 DSGVO für {% if android_rewards %}{{ app_name }}{% else %}{{ legal.display_name }}{% endif %}</p>
     <div class="legal-meta"><span>Version {{ legal.privacy_version }}</span><span>Gültig ab {{ legal.privacy_effective_date|date:"d.m.Y" }}</span><span>{{ business.name }}</span></div>
   </header>
 

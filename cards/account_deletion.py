@@ -12,6 +12,7 @@ from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 
 from .apple_credentials import revoke_apple_credentials
+from .branding import ANDROID_NAME, android_client
 from .legal_models import AccountDeletionRequest, LegalAcceptance, PrivacyPreference
 from .models import AppNotification, MemberProfile, PushDevice, Wallet
 
@@ -19,14 +20,14 @@ logger = logging.getLogger(__name__)
 DELETION_COMPLETION_DAYS = 7
 
 
-def _send_deletion_email(*, to_email, subject, body):
+def _send_deletion_email(*, to_email, subject, body, brand):
     email = str(to_email or "").strip()
     if not email:
         return False
     message = EmailMultiAlternatives(
         subject=subject,
         body=body,
-        from_email=settings.DEFAULT_FROM_EMAIL,
+        from_email=settings.DEFAULT_FROM_EMAIL.replace(settings.APP_NAME, brand, 1),
         to=[email],
         reply_to=[settings.EMAIL_REPLY_TO],
     )
@@ -38,9 +39,11 @@ def _send_deletion_email(*, to_email, subject, body):
 
 def send_deletion_received_email(deletion_request):
     """Acknowledge a deletion request and state the processing timeframe."""
+    brand = ANDROID_NAME if android_client(deletion_request.requested_user_agent) else settings.APP_NAME
     return _send_deletion_email(
+        brand=brand,
         to_email=deletion_request.email,
-        subject=f"{settings.APP_NAME} – Antrag auf Kontolöschung eingegangen",
+        subject=f"{brand} – Antrag auf Kontolöschung eingegangen",
         body=(
             "Hallo,\n\n"
             "dein Antrag auf Löschung des Kontos und der nicht mehr benötigten personenbezogenen Daten ist eingegangen.\n\n"
@@ -49,16 +52,18 @@ def send_deletion_received_email(deletion_request):
             "Offene Guthaben- oder Zahlungsvorgänge und gesetzliche Aufbewahrungspflichten werden vor Abschluss geprüft. "
             "Nicht mehr benötigte Konto-, Kontakt-, Profil- und Push-Daten werden gelöscht oder anonymisiert. "
             "Nach Abschluss erhältst du eine Bestätigung per E-Mail.\n\n"
-            f"{settings.APP_NAME}\n{settings.APP_PUBLISHER}"
+            f"{brand}\n{settings.APP_PUBLISHER}"
         ),
     )
 
 
-def send_deletion_completed_email(*, to_email, reference_number):
+def send_deletion_completed_email(*, to_email, reference_number, brand=None):
     """Confirm that the account deletion workflow has completed."""
+    brand = brand or settings.APP_NAME
     return _send_deletion_email(
+        brand=brand,
         to_email=to_email,
-        subject=f"{settings.APP_NAME} – Kontolöschung abgeschlossen",
+        subject=f"{brand} – Kontolöschung abgeschlossen",
         body=(
             "Hallo,\n\n"
             "die Löschung deines Kontos und der nicht mehr benötigten personenbezogenen Daten wurde abgeschlossen.\n\n"
@@ -66,7 +71,7 @@ def send_deletion_completed_email(*, to_email, reference_number):
             "Direkte Konto-, Kontakt-, Profil-, Push- und Anmeldedaten wurden gelöscht oder anonymisiert. "
             "Gesetzlich aufzubewahrende Transaktions-, Beleg-, Steuer- und Prüfunterlagen können bis zum Ablauf "
             "der jeweiligen Frist in anonymisierter oder pseudonymisierter Form gespeichert bleiben.\n\n"
-            f"{settings.APP_NAME}\n{settings.APP_PUBLISHER}"
+            f"{brand}\n{settings.APP_PUBLISHER}"
         ),
     )
 
@@ -163,6 +168,7 @@ def complete_account_deletion(deletion_request):
     if deletion_request.status == AccountDeletionRequest.Status.COMPLETED:
         return {"status": "already_completed", "reference": deletion_request.reference_number}
 
+    brand = ANDROID_NAME if android_client(deletion_request.requested_user_agent) else settings.APP_NAME
     original_email = deletion_request.email
     reference_number = deletion_request.reference_number
     user, primary_wallet = _resolve_account(deletion_request)
@@ -222,7 +228,7 @@ def complete_account_deletion(deletion_request):
 
     def notify_completion():
         try:
-            send_deletion_completed_email(to_email=original_email, reference_number=reference_number)
+            send_deletion_completed_email(to_email=original_email, reference_number=reference_number, brand=brand)
         except Exception:
             logger.exception("Deletion completion email failed for reference=%s", reference_number)
 

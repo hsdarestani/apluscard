@@ -104,13 +104,13 @@ class NotificationsView(APIView):
     permission_classes = [IsAuthenticated]
     def get(self, request):
         notifications = request.user.app_notifications.select_related("location")[:100]
-        return Response(AppNotificationSerializer(notifications, many=True).data)
+        return Response(AppNotificationSerializer(notifications, many=True, context={"request": request}).data)
     def post(self, request):
         notification = get_object_or_404(AppNotification, pk=request.data.get("id"), recipient=request.user)
         notification.is_read = True
         notification.save(update_fields=["is_read"])
         sync_user_badge(request.user)
-        return Response(AppNotificationSerializer(notification).data)
+        return Response(AppNotificationSerializer(notification, context={"request": request}).data)
 
 
 class TransactionCasesView(APIView):

@@ -10,7 +10,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
+from django.views.decorators.vary import vary_on_headers
 
+from .branding import ANDROID_ART, android_client
 from .experience_forms import LocationVisualForm, TransactionCaseForm, TransactionCaseReviewForm
 from .experience_models import TransactionCase
 from .experience_services import create_transaction_case, review_transaction_case
@@ -26,9 +28,15 @@ def client_ip(request):
     return forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR")
 
 
+@vary_on_headers("User-Agent")
 def service_worker(request):
+    android = android_client(request.META.get("HTTP_USER_AGENT"))
+    cache = "lounge-rewards-v1" if android else "sams-club-lounge-v14"
+    art = [ANDROID_ART, "/manifest.webmanifest?v=lr-20261229"] if android else [
+        "/app-icon-192.png?v=scl-20260725", "/app-icon-512.png?v=scl-20260725", "/manifest.webmanifest"
+    ]
     content = """
-const CACHE = 'sams-club-lounge-v14';
+const CACHE = '__CACHE__';
 const ASSETS = [
   '/static/cards/app.css',
   '/static/cards/app.js',
@@ -39,9 +47,7 @@ const ASSETS = [
   '/static/cards/experience.css',
   '/static/cards/ui-fixes.css',
   '/static/cards/push.css',
-  '/app-icon-192.png?v=scl-20260725',
-  '/app-icon-512.png?v=scl-20260725',
-  '/manifest.webmanifest'
+  __BRAND_ASSETS__
 ];
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -71,6 +77,7 @@ self.addEventListener('fetch', event => {
   );
 });
 """.strip()
+    content = content.replace("__CACHE__", cache).replace("__BRAND_ASSETS__", ",\n  ".join(map(repr, art)))
     response = HttpResponse(content, content_type="application/javascript")
     response["Service-Worker-Allowed"] = "/"
     response["Cache-Control"] = "no-cache, no-store"

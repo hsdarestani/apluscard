@@ -1,5 +1,5 @@
 {% extends 'cards/base.html' %}
-{% block title %}Rechtliches und Datenschutz · {{ business.name }}{% endblock %}
+{% block title %}Rechtliches und Datenschutz {% if android_rewards %}· {{ app_name }}{% else %}· {{ business.name }}{% endif %}{% endblock %}
 {% block content %}
 <section class="dashboard-head">
   <div><span class="eyebrow">Inhaberbereich</span><h1>Rechtliches und<br><span class="gradient-text">Datenschutz</span></h1><p class="muted">Anbieterangaben, versionsgebundene Rechtstexte und Löschanträge für diese App verwalten.</p></div>

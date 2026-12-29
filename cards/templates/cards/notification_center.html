@@ -1,4 +1,5 @@
 {% extends 'cards/base.html' %}
+{% load sams_de %}
 {% block title %}Mitteilungen · {{ app_name }}{% endblock %}
 {% block head %}
 <style>
@@ -27,9 +28,9 @@
     <article class="notification-item {% if not notification.is_read %}unread{% endif %}">
       <div class="notification-symbol">{% if notification.kind == 'PAYMENT' %}€{% elif notification.kind == 'OFFER' %}✦{% elif notification.kind == 'BIRTHDAY' %}♢{% else %}●{% endif %}</div>
       <div class="notification-copy">
-        <strong>{{ notification.title }}</strong>
-        <p>{{ notification.body }}</p>
-        {% if notification.data.image_url %}<img class="notification-media" src="{{ notification.data.image_url }}" alt="Bild zur Mitteilung {{ notification.title }}" loading="lazy">{% endif %}
+        <strong>{{ notification.title|notice_text:android_rewards }}</strong>
+        <p>{{ notification.body|notice_text:android_rewards }}</p>
+        {% if notification.data.image_url %}<img class="notification-media" src="{{ notification.data.image_url }}" alt="Bild zur Mitteilung {{ notification.title|notice_text:android_rewards }}" loading="lazy">{% endif %}
         <small>{% if notification.location %}{{ notification.location.name }} · {% endif %}{{ notification.created_at|date:"d.m.Y H:i" }}</small>
       </div>
       {% if not notification.is_read or notification.data.url %}
