@@ -9,6 +9,9 @@ on:
 permissions:
   actions: read
   contents: read
+concurrency:
+  group: lounge-rewards-cold-launch-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   device:
     runs-on: ubuntu-latest
@@ -89,6 +92,6 @@ jobs:
         if: always()
         with:
           name: Android-7-cold-launch-${{ github.run_id }}-${{ github.run_attempt }}
-          path: device-evidence/cold-launch.mp4
+          path: device-evidence/launch-*.png
           retention-days: 30
           if-no-files-found: warn
