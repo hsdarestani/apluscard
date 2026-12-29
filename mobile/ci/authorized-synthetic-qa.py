@@ -208,6 +208,12 @@ def swipe(up=True):
 def screenshot():
     return adb("exec-out","screencap","-p",binary=True)
 
+def hide_keyboard():
+    status=shell("dumpsys","input_method")
+    if re.search(r"mInputShown=true|mShowRequested=true|isInputViewShown=true",status):
+        shell("input","keyevent","KEYCODE_BACK")
+    time.sleep(.4)
+
 def login(password):
     assert "Success" in adb("install","-r","release/universal.apk")
     identity=shell("dumpsys","package",PKG)
@@ -226,11 +232,11 @@ def login(password):
     fields=[n for n in t.iter() if n.get("class")=="android.widget.EditText" and visible(n)]
     assert len(fields)>=2,"Login inputs missing"
     tap(fields[0]); shell("input","text",USERNAME)
-    shell("input","keyevent","KEYCODE_BACK")
+    hide_keyboard()
     t=wait("Passwort","username entered")
     fields=[n for n in t.iter() if n.get("class")=="android.widget.EditText" and visible(n)]
     tap(fields[1]); shell("input","text",password)
-    shell("input","keyevent","KEYCODE_BACK")
+    hide_keyboard()
     t=wait("Bei Lounge Rewards anmelden","password entered")
     tap(find(t,r"^Bei Lounge Rewards anmelden$"))
     t=wait("Wo möchtest du|Standort auswählen|Verfügbares Guthaben|QR-Code der Mitgliedskarte","authenticated")
@@ -322,6 +328,8 @@ def push_test():
 
 def main():
     if len(sys.argv)>1 and sys.argv[1]=="cleanup":
+        if (EVIDENCE / "acceptance.json").exists():
+            results.update(json.loads((EVIDENCE / "acceptance.json").read_text()))
         record("cleanup",remote("cleanup")); return
     password="Qa"+secrets.token_hex(18)+"7Z"
     print("::add-mask::"+password,flush=True)
