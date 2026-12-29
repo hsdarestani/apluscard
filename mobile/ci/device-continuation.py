@@ -7,6 +7,7 @@ import os
 import re
 import shlex
 import subprocess
+import threading
 import time
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -80,22 +81,29 @@ def cold_launch():
     shell("wm", "dismiss-keyguard")
     shell("am", "force-stop", PKG)
     shell("input", "keyevent", "HOME")
-    # Start recording BEFORE launching, rather than waiting until splash disappears.
-    recorder = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "12",
-                                 "--size", "720x1600", "/sdcard/lounge-cold-launch.mp4"],
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        time.sleep(1.5)
-        shell("am", "start", "-a", "android.intent.action.MAIN",
-              "-c", "android.intent.category.LAUNCHER", "-n", PKG + "/.MainActivity")
-        recorder.wait(timeout=25)
-        assert recorder.returncode == 0
-    finally:
-        if recorder.poll() is None:
-            recorder.kill()
-    adb("pull", "/sdcard/lounge-cold-launch.mp4", OUT / "cold-launch.mp4")
-    assert (OUT / "cold-launch.mp4").stat().st_size > 10000
-    print("Captured pre-launch through cold-start video from exact installed APK", flush=True)
+    # Take frames continuously while triggering the start, using a separate ADB process.
+    # screenrecord can stall with software GPU encoding; the frame series is independent.
+    def frames():
+        deadline = time.monotonic() + 10
+        index = 0
+        while time.monotonic() < deadline and index < 40:
+            try:
+                data = adb("exec-out", "screencap", "-p", binary=True)
+                if data.startswith(b"\\x89PNG"):
+                    (OUT / f"launch-{index:02}.png").write_bytes(data)
+                    index += 1
+            except (RuntimeError, subprocess.SubprocessError):
+                break
+
+    capture = threading.Thread(target=frames, daemon=True)
+    capture.start()
+    time.sleep(.15)
+    shell("am", "start", "-a", "android.intent.action.MAIN",
+          "-c", "android.intent.category.LAUNCHER", "-n", PKG + "/.MainActivity")
+    capture.join(timeout=25)
+    assert not capture.is_alive()
+    assert len(list(OUT.glob("launch-*.png"))) >= 3, "Insufficient pre-launch/cold-start frames"
+    print("Captured pre-launch and cold-start frame sequence from exact installed APK", flush=True)
 
 
 def authenticated():
