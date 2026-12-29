@@ -1,10 +1,10 @@
 Django~=5.2.0
-djangorestframework~=3.16.0
+djangorestframework>=3.18.2,<3.19
 dj-database-url>=2.3,<3
 psycopg[binary]>=3.2,<4
 gunicorn>=23,<24
 whitenoise>=6.8,<7
-Pillow>=12.3,<13
+Pillow>=13.0.0,<14
 pillow-heif>=1.5,<2
 django-allauth[socialaccount]>=65.18,<66
 qrcode>=8.2,<9

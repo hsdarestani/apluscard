@@ -1,9 +1,13 @@
 name: Production Transaction Push Smoke Once
 
 on:
-  workflow_run:
-    workflows: ["Test and Deploy"]
-    types: [completed]
+  workflow_dispatch:
+    inputs:
+      confirmed_test_target:
+        description: "Confirm the selected target is a designated internal disposable QA account"
+        type: boolean
+        default: false
+        required: true
 
 permissions:
   contents: read
@@ -14,12 +18,14 @@ concurrency:
 
 jobs:
   smoke:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    if: inputs.confirmed_test_target == true && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     env:
       SSH_HOST: ${{ secrets.NEWHOST }}
       SSH_PRIVATE_KEY: ${{ secrets.HETZNER_SSH_PRIVATE_KEY }}
+      SSH_PORT: "22"
+      SSH_USER: root
       APP_DIR: /root/apluscard
       MARKER: /root/.sams-transaction-push-smoke-v1
 
@@ -34,14 +40,14 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/strato_sams
           chmod 600 ~/.ssh/strato_sams
           ssh-keygen -y -f ~/.ssh/strato_sams >/dev/null
-          ssh-keyscan -H "$SSH_HOST" > ~/.ssh/known_hosts
+          ssh-keyscan -t ed25519 -H -p "$SSH_PORT" "$SSH_HOST" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
       - name: Verify canonical database and real transaction push path
         shell: bash
         run: |
           set -Eeuo pipefail
-          ssh -i ~/.ssh/strato_sams root@"$SSH_HOST" \
+          ssh -o BatchMode=yes -o ConnectTimeout=20 -i ~/.ssh/strato_sams -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
             "APP_DIR='$APP_DIR' MARKER='$MARKER' bash -se" <<'REMOTE'
           set -Eeuo pipefail
           if [ -f "$MARKER" ]; then
@@ -51,7 +57,7 @@ jobs:
           cd "$APP_DIR"
 
           test "$(docker compose ps --status running -q push-worker | wc -l)" -eq 1
-          worker_cmd="$(docker compose exec -T push-worker python -c 'from pathlib import Path; print(Path("/proc/1/cmdline").read_bytes().replace(b"\0", b" ").decode())')"
+          worker_cmd="$(docker compose exec -T push-worker python -c 'from pathlib import Path; print(Path("/proc/1/cmdline").read_bytes().replace(b"\0", b" ").decode())' </dev/null)"
           echo "Push worker PID 1: $worker_cmd"
           case "$worker_cmd" in
             *"manage.py run_push_worker"*) ;;
