@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <!-- Optical center and mask clearance are shared by launcher, splash and themed icons. -->
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0.85" y2="1">
+      <stop stop-color="#ffe4a0"/>
+      <stop offset="0.55" stop-color="#f8bb62"/>
+      <stop offset="1" stop-color="#eda24c"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#gold)" fill-rule="evenodd" d="
+    M30.9 46 L64.9 39.9 Q69.5 39.1 70.4 43.8 L71.2 49
+    C64.5 50.2 66.3 60.6 73.1 59.4 L73.9 64.3 Q74.7 69 70.4 69.8
+    L36.3 76 Q31.9 76.8 31 72.2 L30.1 67 C37 65.8 35 55.4 28.3 56.6
+    L27.4 51.3 Q26.6 46.8 30.9 46 Z
+    M51.5 45.7 C52.7 54.2 55.4 56.6 63.3 57.4
+    C55.4 58.2 52.7 60.6 51.5 69.1 C50.4 60.6 47.7 58.2 39.6 57.4
+    C47.7 56.6 50.4 54.2 51.5 45.7 Z"/>
+  <path fill="#ffe1a0" d="M75 32 C75.9 36.3 77.3 37.6 81.1 38.3
+    C77.3 39 75.9 40.3 75 44.6 C74.2 40.3 72.7 39 68.9 38.3
+    C72.7 37.6 74.2 36.3 75 32Z"/>
+</svg>

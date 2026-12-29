@@ -1,11 +1,6 @@
 name: Android Play inventory
 on:
   workflow_dispatch:
-  push:
-    branches: [recovery/lounge-rewards-android-20261229]
-    paths:
-      - .github/workflows/android-play-inventory.yml
-      - mobile/ci/play_inventory.py
 
 permissions:
   contents: read

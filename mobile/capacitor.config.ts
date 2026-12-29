@@ -1,10 +1,13 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
+// The Android copy hook also covers untargeted Capacitor syncs.
+const androidTarget = process.argv.slice(2).includes('android');
+
 const config: CapacitorConfig = {
   appId: 'de.aplussolution.samscard',
-  appName: 'Sams Club Lounge',
-  webDir: 'www',
-  backgroundColor: '#05030b',
+  appName: androidTarget ? 'Lounge Rewards' : 'Sams Club Lounge',
+  webDir: androidTarget ? 'www-android' : 'www',
+  backgroundColor: androidTarget ? '#201329' : '#05030b',
   server: {
     url: 'https://app.samsclublounge.de',
     cleartext: false,
@@ -24,6 +27,7 @@ const config: CapacitorConfig = {
     zoomEnabled: false,
   },
   android: {
+    ...(androidTarget ? { appendUserAgent: 'LoungeRewardsAndroid/1' } : {}),
     allowMixedContent: false,
     adjustMarginsForEdgeToEdge: 'force',
   },
