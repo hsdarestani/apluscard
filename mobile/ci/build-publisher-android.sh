@@ -57,4 +57,5 @@ PY
   chmod +x gradlew
   ./gradlew :app:bundleRelease --no-daemon --stacktrace
 )
+export GITHUB_SHA="$(git rev-parse HEAD)"
 bash mobile/ci/verify-android.sh
