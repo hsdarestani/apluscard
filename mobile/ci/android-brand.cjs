@@ -9,7 +9,7 @@ const sharp = require('node:module').createRequire(require.resolve('@capacitor/a
 const main = 'android/app/src/main';
 const res = main + '/res/';
 const assets = main + '/assets/';
-const name = 'Lounge Rewards';
+const name = 'LoungePlus Rewards';
 const background = '#201329';
 const svg = fs.readFileSync('assets-android/ticket.svg', 'utf8');
 const read = file => fs.readFileSync(file, 'utf8');
@@ -34,7 +34,7 @@ async function generate() {
     return;
   }
   const config = JSON.parse(read(assets + 'capacitor.config.json'));
-  assert.equal(config.appId, 'de.aplussolution.samscard');
+  assert.equal(config.appId, 'de.aplussolution.loungeplus');
   assert.equal(config.server.url, 'https://app.samsclublounge.de');
   Object.assign(config, {appName: name, webDir: 'www-android', backgroundColor: background});
   config.android.appendUserAgent = 'LoungeRewardsAndroid/1';
