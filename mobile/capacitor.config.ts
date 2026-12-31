@@ -4,8 +4,8 @@ import type { CapacitorConfig } from '@capacitor/cli';
 const androidTarget = process.argv.slice(2).includes('android');
 
 const config: CapacitorConfig = {
-  appId: 'de.aplussolution.samscard',
-  appName: androidTarget ? 'Lounge Rewards' : 'Sams Club Lounge',
+  appId: androidTarget ? 'de.aplussolution.loungeplus' : 'de.aplussolution.samscard',
+  appName: androidTarget ? 'LoungePlus Rewards' : 'Sams Club Lounge',
   webDir: androidTarget ? 'www-android' : 'www',
   backgroundColor: androidTarget ? '#201329' : '#05030b',
   server: {
