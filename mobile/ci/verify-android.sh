@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 umask 077
 bundle=mobile/android/app/build/outputs/bundle/release/app-release.aab
-package=de.aplussolution.samscard
+package=de.aplussolution.loungeplus
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
@@ -24,7 +24,7 @@ python3 - "$work/manifest.xml" <<'PY'
 import os, sys, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
 attr = "{http://schemas.android.com/apk/res/android}"
-assert root.get("package") == "de.aplussolution.samscard"
+assert root.get("package") == "de.aplussolution.loungeplus"
 assert root.get(attr+"versionCode") == os.environ["ANDROID_VERSION_CODE"]
 assert root.get(attr+"versionName") == os.environ["ANDROID_VERSION_NAME"]
 app = root.find("application")
@@ -44,7 +44,7 @@ unzip -p "$work/release.apks" universal.apk > evidence/universal.apk
 grep -Fiq "certificate SHA-256 digest: $cert" "$work/apk-signer"
 "$tools/aapt" dump badging evidence/universal.apk > "$work/badging"
 grep -Fq "package: name='$package' versionCode='$ANDROID_VERSION_CODE' versionName='$ANDROID_VERSION_NAME'" "$work/badging"
-grep -Fq "application-label:'Lounge Rewards'" "$work/badging"
+grep -Fq "application-label:'LoungePlus Rewards'" "$work/badging"
 grep -E '^(package:|application:|application-label:|launchable-activity:|targetSdkVersion:|sdkVersion:)' "$work/badging" | tee evidence/identity.txt
 "$tools/aapt2" dump resources evidence/universal.apk > "$work/resources"
 if grep -Ei "sam['’]?s[ _-]+(club|lounge|card)|\\bSCL\\b" "$work/resources" "$work/badging"; then exit 1; fi
